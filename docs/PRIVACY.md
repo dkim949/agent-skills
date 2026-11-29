@@ -12,6 +12,12 @@ python3 scripts/check_privacy.py history
 
 Local hooks must be installed and enabled before Git can block a commit or push. Cloning this repository does not automatically install them. The maintainer also uses a private, external Git policy and personal-repository hooks; private organization names and identifiers are not stored in this public repository.
 
+## History coverage
+
+A shallow clone can pass `history` without inspecting older commits: Git only lists commits reachable within the local shallow boundary, and the checker does not warn about that boundary. In a clean three-commit fixture, a full clone inspected all three commits, while a depth-one clone inspected only the newest. Both reported success.
+
+For a full-depth history check, run `git rev-parse --is-shallow-repository` first. If it prints `true`, use a full clone or run `git fetch --unshallow` from a complete upstream, then confirm it prints `false` before rerunning the check. Coverage still applies only to locally reachable commits and tags, not unfetched refs or unreachable objects. This is a limit of `history` coverage, not a change to how the other scan modes work.
+
 ## Private rules
 
 An external JSON file can add operator-specific patterns:

@@ -16,7 +16,8 @@ from typing import BinaryIO
 
 MAX_BLOB_BYTES = 5 * 1024 * 1024
 EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
-PUBLIC_EMAIL = re.compile(r"(?i)^[^@]+@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$")
+# GitHub uses this exact public identity in its server-generated merge commits.
+PUBLIC_EMAIL = re.compile(r"(?i)(?:noreply@github\.com|[^@]+@(?:users\.noreply\.github\.com|example\.(?:com|org|net)))")
 PATTERNS = {
     "home-path": r"(?:/(?:Users|home)/[A-Za-z0-9_.-]+/|[A-Za-z]:\\Users\\[^\\\s]+\\)",
     "private-agent-path": r"~/(?:\.codex|\.claude|\.agents|second-brain|git)/",

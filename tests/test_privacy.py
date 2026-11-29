@@ -94,6 +94,23 @@ class PrivacyTests(unittest.TestCase):
         self.stage("README.md", "clean")
         self.assertEqual(self.scan("staged").returncode, 1)
 
+    def test_github_web_flow_committer_is_public_but_other_github_addresses_are_not(self) -> None:
+        self.stage("README.md", "clean")
+        self.commit()
+        self.git("switch", "-c", "topic")
+        self.stage("README.md", "updated")
+        self.commit()
+        self.git("switch", "main")
+        self.git("-c", "user.name=GitHub", "-c", "user.email=" + "noreply@github.com",
+                 "merge", "--no-ff", "-m", "Merge topic", "topic")
+        self.assertEqual(self.scan("history").returncode, 0)
+
+        self.git("-c", "user.email=another" + "@" + "github.com",
+                 "commit", "--allow-empty", "-m", "Unapproved identity")
+        result = self.scan("history")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("non-public-email", result.stderr)
+
     def test_required_missing_policy_blocks(self) -> None:
         self.git("config", "privacy.requirePolicy", "true")
         self.stage("README.md", "clean")
