@@ -20,7 +20,8 @@ EXPECTED_SKILLS = {
     "run-and-verify": "engineering", "safe-local-run": "engineering",
     "diagnosing-bugs": "engineering", "sync-agent-environment": "meta",
 }
-ROOT_FILES = {"README.md", "LICENSE", "ATTRIBUTIONS.md", "requirements-dev.txt", ".gitignore"}
+ROOT_FILES = {"README.md", "LICENSE", "ATTRIBUTIONS.md", "requirements-dev.txt",
+              ".gitignore", "AGENTS.md", "CLAUDE.md"}
 PACKAGED_DIRS = {"skills", "LICENSES", "docs", "evals", "scripts", "tests", ".github"}
 IGNORED_DIRS = {".git", ".venv", "__pycache__"}
 LICENSE_FILES = {

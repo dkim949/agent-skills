@@ -2,7 +2,7 @@
 """Preflight resource check before a heavy local run.
 
 Checks available RAM and, for any parquet/csv paths given, estimates in-memory
-size and returns a verdict: SAFE / PROJECT-COLUMNS / SAMPLE / ABORT, with a
+size and returns a verdict: SAFE / ESTIMATE-ONLY / PROJECT-COLUMNS / SAMPLE / ABORT, with a
 recommended sample fraction and memory budget.
 
 Usage:
@@ -61,17 +61,17 @@ def available_ram_gb() -> float | None:
 
 
 def parquet_est_gb(path: str) -> tuple[float, int, int]:
-    """Estimate in-memory pandas size (GB), rows, cols. Conservative."""
+    """Estimate in-memory pandas size (GB), rows, and cols; not an upper bound."""
     try:
         import pyarrow.parquet as pq
         md = pq.ParquetFile(path).metadata
         uncompressed = sum(
             md.row_group(i).total_byte_size for i in range(md.num_row_groups)
         )
-        # pandas overhead vs parquet-uncompressed encoding: ~1.5-2.5x; use 2.2x.
+        # A rough multiplier; encoded pages can be much smaller than decoded data.
         return uncompressed * 2.2 / GB, md.num_rows, md.num_columns
     except Exception:
-        # fallback: on-disk compressed size x blowup (parquet ~3-6x compressed).
+        # A rough fallback; compressed size does not bound decoded memory.
         size = os.path.getsize(path)
         return size * 6.0 / GB, -1, -1
 
@@ -127,13 +127,24 @@ def main() -> int:
 
     print(f"\ntotal estimate: ~{est:.1f} GB in memory")
     headroom = min(budget, avail)
+    if args.files:
+        print("File-size and Parquet metadata estimates are heuristics, not memory upper bounds; "
+              "compressed or encoded data and intermediate results may be much larger.")
 
     if est <= headroom * 0.5:
-        print(f"verdict: SAFE — fits well under {headroom:.1f} GB. Run via safe_run.sh.")
+        if args.files:
+            print(f"verdict: ESTIMATE-ONLY — heuristic is under {headroom:.1f} GB, "
+                  "but safety is unverified. Use bounded reads and run via safe_run.sh.")
+        else:
+            print(f"verdict: SAFE — fits well under {headroom:.1f} GB. Run via safe_run.sh.")
     elif est <= headroom:
         print(f"verdict: PROJECT-COLUMNS — tight ({est:.1f}/{headroom:.1f} GB). "
               f"Load only needed columns; run via safe_run.sh with sampled RSS monitoring.")
     else:
+        if args.files and args.est_gb:
+            print("verdict: ABORT — cannot determine how much of a mixed manual and file "
+                  "estimate scales with sampling; stream by row-group/chunk. Do NOT full-load.")
+            return 2
         # Round down at the displayed precision so the recommendation stays within headroom.
         frac = math.floor(headroom * 0.5 / est * 1000) / 1000
         if frac == 0:

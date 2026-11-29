@@ -88,12 +88,29 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("verdict: ABORT", output)
         self.assertNotIn("verdict: SAFE", output)
 
-    def test_positive_capacity_can_report_safe_for_small_input(self) -> None:
+    def test_positive_capacity_can_report_safe_for_manual_estimate(self) -> None:
+        code, output = self.run_preflight("--est-gb", "1")
+        self.assertEqual(code, 0)
+        self.assertIn("verdict: SAFE", output)
+
+    def test_file_heuristic_cannot_claim_workload_is_safe(self) -> None:
         source = self.base / "tiny.csv"
         source.write_text("value\n1\n", encoding="utf-8")
         code, output = self.run_preflight(str(source))
         self.assertEqual(code, 0)
-        self.assertIn("verdict: SAFE", output)
+        self.assertIn("heuristic", output.lower())
+        self.assertIn("verdict: ESTIMATE-ONLY", output)
+        self.assertNotIn("verdict: SAFE", output)
+
+    def test_small_parquet_metadata_is_not_a_safe_upper_bound(self) -> None:
+        source = self.base / "encoded.parquet"
+        source.write_bytes(b"fixture")
+        with patch.object(preflight, "parquet_est_gb", return_value=(0.001, 1_000_000, 1)):
+            code, output = self.run_preflight(str(source))
+        self.assertEqual(code, 0)
+        self.assertIn("verdict: ESTIMATE-ONLY", output)
+        self.assertIn("not memory upper bounds", output)
+        self.assertNotIn("verdict: SAFE", output)
 
     def test_zero_estimate_requires_more_information(self) -> None:
         code, output = self.run_preflight("--est-gb", "0")
@@ -120,6 +137,15 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("verdict: ABORT", output)
         self.assertIn("stream by row-group/chunk", output)
+        self.assertNotIn("sample frac<=", output)
+
+    def test_mixed_fixed_estimate_never_produces_sample_fraction(self) -> None:
+        source = self.base / "large.csv"
+        source.write_text("fixture", encoding="utf-8")
+        with patch.object(preflight.os.path, "getsize", return_value=8 * preflight.GB):
+            code, output = self.run_preflight("--budget-gb", "8", "--est-gb", "7", str(source))
+        self.assertNotEqual(code, 0)
+        self.assertIn("verdict: ABORT", output)
         self.assertNotIn("sample frac<=", output)
 
     def test_supervisor_preserves_output_and_success_metadata(self) -> None:

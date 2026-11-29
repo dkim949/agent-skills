@@ -61,9 +61,11 @@ LightGBM: also pass `num_threads` in params. PyTorch DataLoader: keep
 ## Parquet memory estimate
 
 `preflight.py` uses pyarrow metadata (`row_group.total_byte_size` summed ×2.2)
-when pyarrow is importable, else on-disk size ×6 (compressed parquet blowup).
-The heuristic is deliberately conservative — prefer a false SAMPLE verdict over
-a force-quit. Run preflight inside the ML venv to get the precise pyarrow path.
+when pyarrow is importable, else on-disk size ×6. Neither is an upper bound:
+encoding and compression can make decoded data much larger. A small file-based
+estimate is `ESTIMATE-ONLY`, not proof that the workload fits. Run preflight
+inside the ML venv to use available pyarrow metadata, and use bounded reads
+and the sampled watchdog regardless of the estimate.
 
 ## Reading big parquet safely
 

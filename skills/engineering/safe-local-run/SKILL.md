@@ -29,9 +29,9 @@ Install `run-and-verify` beside this skill. Its shared supervisor owns command e
    # With a known estimate instead of files:
    python3 "$preflight" --est-gb 10
    ```
-   Verdicts: `SAFE` (run) · `PROJECT-COLUMNS` (load only needed cols) ·
+   Verdicts: `SAFE` (manual estimate fits) · `ESTIMATE-ONLY` (file heuristic fits; safety unverified) · `PROJECT-COLUMNS` (load only needed cols) ·
    `SAMPLE/ABORT` (project + sample frac, or stream by chunk — never full-load).
-   Honor the verdict. Unknown, nonfinite, or exhausted capacity and missing inputs abort with status 2; do not treat an unavailable measurement as spare RAM. Available RAM fluctuates; re-run if other apps are open.
+   File-size and Parquet metadata heuristics are not upper bounds: compression, encoding, and intermediate results can make actual use much larger. Even a manual `SAFE` verdict depends on the estimate, not a measured peak. Sampling fractions are heuristic, not safe memory limits. A mixed manual and file estimate over headroom aborts rather than assuming fixed overhead scales with sampling. Use bounded reads and the supervisor for every verdict. Unknown, nonfinite, or exhausted capacity and missing inputs abort with status 2; do not treat an unavailable measurement as spare RAM. Available RAM fluctuates; re-run if other apps are open.
 
 2. **Apply data discipline** (always, not just on tight verdicts):
    - `pd.read_parquet(path, columns=[...])` — project the few columns you need.

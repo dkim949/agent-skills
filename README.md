@@ -63,9 +63,14 @@ Skills preserve the host's permissions. A review, summary, or handoff does not a
 
 ## Validate and contribute
 
+Use Python 3.10 or newer for validation and tests. Install the development
+dependency below, and install Gitleaks as described in [privacy checks](docs/PRIVACY.md)
+before running the full test suite; the privacy tests require the real scanner.
+
 ```sh
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/validate.py
+python3 -m unittest discover -s tests -v
 ```
 
 Validation checks packaging, metadata, local references, and common publication leaks. It does not prove the absence of every secret or establish behavior in a fresh agent session. See [behavior cases](evals/BEHAVIOR.md), [architecture](docs/ARCHITECTURE.md), and [attributions](ATTRIBUTIONS.md).
