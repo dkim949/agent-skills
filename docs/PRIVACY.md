@@ -30,7 +30,7 @@ Public names, GitHub handles, GitHub noreply addresses, and reserved example ema
 
 ## What is enforced
 
-Local hooks stop ordinary Git commits and pushes before upload. The GitHub workflow repeats package, regression, and full-history checks after upload. A failed workflow does not retract a public push. GitHub's native push protection can block supported credential formats on the server; its account/repository setting must be verified independently.
+When the corresponding local hooks are installed and enabled, they can stop ordinary Git commits and pushes before upload. A fresh clone does not enable those hooks. The GitHub workflow repeats package, regression, and full-history checks after upload. A failed workflow does not retract a public push. GitHub's native push protection can block supported credential formats on the server; its account/repository setting must be verified independently.
 
 Hooks can be disabled or bypassed, alternate clients may not execute them, and pattern matching cannot classify every private fact or confidential narrative. Review the proposed diff and metadata before publishing. A failed scan should be fixed and rerun, not bypassed. Existing public history is not erased by these checks.
 
